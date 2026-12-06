@@ -35,6 +35,7 @@ A subscription becomes **active only after payment is confirmed and installation
 15. [Security Summary](#security-summary)
 16. [Known Limitations](#known-limitations)
 17. [Future Improvements](#future-improvements)
+18. [Use of AI Tools](#use-of-ai-tools)
 
 ---
 
@@ -547,3 +548,10 @@ Honest list of what is missing, simplified or not verified:
 7. **Observability**: metrics (request rate, webhook failures, sync conflicts),
    tracing, and alerts on refund flags.
 8. **Recurring billing and renewals**, taxes (GST) and invoice PDFs.
+
+## Use of AI Tools
+
+AI tools like Claude Code and ChatGPT were used to speed up development, assist
+with coding, and prepare documentation. I analyzed the requirements, guided the
+implementation, and reviewed the solutions to ensure they met the assignment
+goals.
