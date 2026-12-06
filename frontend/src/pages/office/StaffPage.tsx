@@ -2,7 +2,8 @@ import { useState, type FormEvent } from 'react';
 import { api, ApiError } from '../../api/client';
 import type { Branch, Role, User } from '../../api/types';
 import { useAuth } from '../../auth/AuthContext';
-import { Alert, Button, Card, Field, PageTitle, Pager, StatusBadge, Table, useAction, useLoad } from '../../components/ui';
+import { icons } from '../../components/icons';
+import { Alert, Button, Card, Field, PageTitle, Pager, StatusBadge, Table, useAction, useDialog, useLoad } from '../../components/ui';
 
 const PAGE_SIZE = 20;
 const STAFF_ROLES: Role[] = ['SUPER_ADMIN', 'BRANCH_ADMIN', 'FIELD_ENGINEER'];
@@ -16,6 +17,7 @@ export function StaffPage() {
   const list = useLoad(() => api.page<User>('/users', { role, page, pageSize: PAGE_SIZE }), [role, page]);
   const branches = useLoad(() => (isSuper ? api.page<Branch>('/branches', { pageSize: 100 }).then((r) => r.data) : Promise.resolve([] as Branch[])), [isSuper]);
   const { busy, error, run } = useAction();
+  const dialog = useDialog();
 
   const allowedRoles = isSuper ? STAFF_ROLES : (['FIELD_ENGINEER'] as Role[]);
   const [form, setForm] = useState({ fullName: '', email: '', phone: '', password: '', role: allowedRoles[0] as string, branchId: '' });
@@ -38,18 +40,19 @@ export function StaffPage() {
   };
 
   const toggleActive = async (u: User) => {
-    if (u.isActive && !window.confirm(`Deactivate ${u.fullName}? They will be signed out and cannot be assigned new jobs.`)) return;
+    if (u.isActive && !(await dialog.confirm({ title: `Deactivate ${u.fullName}?`, message: 'They will be signed out and cannot be assigned new jobs.', confirmLabel: 'Deactivate', danger: true }))) return;
     const ok = await run(() => api.patch(`/users/${u.id}`, { isActive: !u.isActive }));
     if (ok !== undefined) await list.reload();
   };
 
   return (
     <>
-      <PageTitle>Staff</PageTitle>
+      <PageTitle description="Accounts for admins and field engineers. Deactivate someone to sign them out.">Staff</PageTitle>
       {error && <div className="mb-3"><Alert>{error}</Alert></div>}
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid items-start gap-4 lg:grid-cols-3">
         <div className="lg:col-span-2">
           <Card
+            title="Team"
             actions={
               <select aria-label="Role filter" className="input w-auto" value={role} onChange={(e) => { setRole(e.target.value); setPage(1); }}>
                 <option value="">All roles</option>
@@ -57,20 +60,26 @@ export function StaffPage() {
               </select>
             }
           >
-            {list.error && <Alert>{list.error}</Alert>}
+            {list.error && <div className="mb-4"><Alert>{list.error}</Alert></div>}
             <Table
+              loading={list.loading}
               rows={list.data?.data ?? []}
               empty="No users."
               columns={[
-                { header: 'Name', cell: (u) => u.fullName },
-                { header: 'Email', cell: (u) => u.email },
-                { header: 'Role', cell: (u) => u.role.replace('_', ' ') },
+                { header: 'Name', cell: (u) => (
+                  <span className="flex items-center gap-3">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-600">{u.fullName.charAt(0).toUpperCase()}</span>
+                    <span className="font-semibold text-slate-900">{u.fullName}</span>
+                  </span>
+                ) },
+                { header: 'Email', cell: (u) => <span className="text-slate-500">{u.email}</span> },
+                { header: 'Role', cell: (u) => <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap text-slate-600">{u.role.replace('_', ' ')}</span> },
                 { header: 'Status', cell: (u) => <StatusBadge status={u.isActive ? 'ACTIVE' : 'INACTIVE'} /> },
                 {
                   header: '',
                   cell: (u) =>
                     u.id !== profile?.id && u.role !== 'CUSTOMER' ? (
-                      <Button variant="ghost" disabled={busy} onClick={() => void toggleActive(u)}>{u.isActive ? 'Deactivate' : 'Reactivate'}</Button>
+                      <Button variant={u.isActive ? 'danger-ghost' : 'secondary'} disabled={busy} onClick={() => void toggleActive(u)}>{u.isActive ? 'Deactivate' : 'Reactivate'}</Button>
                     ) : null,
                 },
               ]}
@@ -78,8 +87,8 @@ export function StaffPage() {
             {list.data && <Pager page={page} pageSize={PAGE_SIZE} total={list.data.meta.total} onPage={setPage} />}
           </Card>
         </div>
-        <Card title="New staff account">
-          <form onSubmit={create} className="space-y-3">
+        <Card title={<span className="flex items-center gap-2">{icons.plus({ className: 'h-4 w-4 text-indigo-500' })}New staff account</span>}>
+          <form onSubmit={create} className="space-y-4">
             {formError && <Alert>{formError}</Alert>}
             <Field label="Full name" error={fieldErrors.fullName}><input className="input" required value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} /></Field>
             <Field label="Email" error={fieldErrors.email}><input className="input" type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
@@ -98,7 +107,7 @@ export function StaffPage() {
                 </select>
               </Field>
             )}
-            <Button type="submit">Create account</Button>
+            <Button type="submit" className="w-full">Create account</Button>
           </form>
         </Card>
       </div>

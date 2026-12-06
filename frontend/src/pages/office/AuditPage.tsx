@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { api } from '../../api/client';
 import type { AuditLog } from '../../api/types';
+import { icons } from '../../components/icons';
 import { Alert, Button, Card, Field, PageTitle, Pager, Table, formatDate, useLoad } from '../../components/ui';
 
 const PAGE_SIZE = 50;
@@ -21,9 +22,9 @@ export function AuditPage() {
 
   return (
     <>
-      <PageTitle>Audit log</PageTitle>
-      <Card>
-        <form onSubmit={apply} className="mb-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <PageTitle description="An append-only record of every important change: who did what, and when.">Audit log</PageTitle>
+      <Card title="Entries">
+        <form onSubmit={apply} className="-mx-5 -mt-5 mb-5 grid gap-3 border-b border-slate-100 bg-slate-50/60 px-5 py-4 sm:grid-cols-3 lg:grid-cols-6">
           <Field label="Entity type">
             <select className="input" value={draft.entityType} onChange={(e) => setDraft({ ...draft, entityType: e.target.value })}>
               <option value="">Any</option>
@@ -34,23 +35,24 @@ export function AuditPage() {
           <Field label="Action (or prefix.)"><input className="input" placeholder="e.g. payment." value={draft.action} onChange={(e) => setDraft({ ...draft, action: e.target.value })} /></Field>
           <Field label="From"><input className="input" type="date" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} /></Field>
           <Field label="To (exclusive)"><input className="input" type="date" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} /></Field>
-          <div className="flex items-end"><Button type="submit" className="w-full">Filter</Button></div>
+          <div className="flex items-end"><Button type="submit" className="h-10 w-full">{icons.search({ className: 'h-4 w-4' })}Filter</Button></div>
         </form>
-        {list.error && <Alert>{list.error}</Alert>}
+        {list.error && <div className="mb-4"><Alert>{list.error}</Alert></div>}
         <Table
+          loading={list.loading}
           rows={list.data?.data ?? []}
           empty="No audit entries match."
           columns={[
-            { header: 'When', cell: (a) => <span className="whitespace-nowrap">{formatDate(a.createdAt, true)}</span> },
-            { header: 'Action', cell: (a) => <code className="text-xs">{a.action}</code> },
-            { header: 'Entity', cell: (a) => <span className="text-xs">{a.entityType}<br /><code>{a.entityId.slice(0, 8)}…</code></span> },
+            { header: 'When', cell: (a) => <span className="whitespace-nowrap text-slate-500">{formatDate(a.createdAt, true)}</span> },
+            { header: 'Action', cell: (a) => <code className="rounded-md bg-indigo-50 px-1.5 py-0.5 font-mono text-xs font-medium text-indigo-700 ring-1 ring-indigo-100">{a.action}</code> },
+            { header: 'Entity', cell: (a) => <span className="text-xs"><span className="font-medium text-slate-700">{a.entityType}</span><br /><code className="text-slate-400">{a.entityId.slice(0, 8)}…</code></span> },
             { header: 'By', cell: (a) => (a.actor ? `${a.actor.fullName}` : <em className="text-slate-500">system</em>) },
             {
               header: 'Details',
               cell: (a) => (
                 <details className="text-xs">
-                  <summary className="cursor-pointer text-indigo-700">metadata</summary>
-                  <pre className="mt-1 max-w-md overflow-x-auto rounded bg-slate-50 p-2">{JSON.stringify(a.metadata, null, 2)}</pre>
+                  <summary className="cursor-pointer text-indigo-600">metadata</summary>
+                  <pre className="mt-2 max-w-md overflow-x-auto rounded-lg bg-slate-900 p-3 font-mono text-[11px] leading-relaxed text-slate-100">{JSON.stringify(a.metadata, null, 2)}</pre>
                   {a.requestId && <span className="text-slate-500">request {a.requestId}</span>}
                 </details>
               ),

@@ -29,6 +29,23 @@ export const icons = {
   close: (p: P) => <Icon {...p}><path d="M6 6l12 12M18 6 6 18" /></Icon>,
   bolt: (p: P) => <Icon {...p}><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z" /></Icon>,
   check: (p: P) => <Icon {...p}><path d="m5 12 5 5L20 7" /></Icon>,
+  search: (p: P) => <Icon {...p}><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></Icon>,
+  refresh: (p: P) => <Icon {...p}><path d="M20 11a8 8 0 0 0-14.9-3.5M4 4v4h4M4 13a8 8 0 0 0 14.9 3.5M20 20v-4h-4" /></Icon>,
+  clock: (p: P) => <Icon {...p}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></Icon>,
+  phone: (p: P) => <Icon {...p}><path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z" /></Icon>,
+  note: (p: P) => <Icon {...p}><path d="M4 20h4L19 9l-4-4L4 16v4Z" /><path d="m13.5 6.5 4 4" /></Icon>,
+  alert: (p: P) => <Icon {...p}><path d="M12 3 2 20h20L12 3Z" /><path d="M12 10v4M12 17h.01" /></Icon>,
+  info: (p: P) => <Icon {...p}><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></Icon>,
+  wifi: (p: P) => <Icon {...p}><path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0M12 19h.01" /></Icon>,
+  wifiOff: (p: P) => <Icon {...p}><path d="M3 3l18 18M8.5 15.5a5 5 0 0 1 7 0M5 12a10 10 0 0 1 4.2-2.5M14.8 9.5A10 10 0 0 1 19 12M2 8.5a15 15 0 0 1 4.3-2.8M11 5.1A15 15 0 0 1 22 8.5M12 19h.01" /></Icon>,
+  upload: (p: P) => <Icon {...p}><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" /></Icon>,
+  rupee: (p: P) => <Icon {...p}><path d="M6 4h12M6 9h12M14 4a5 5 0 0 1 0 10H6l8 6" /></Icon>,
+  cancel: (p: P) => <Icon {...p}><circle cx="12" cy="12" r="9" /><path d="m5.6 5.6 12.8 12.8" /></Icon>,
+  user: (p: P) => <Icon {...p}><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></Icon>,
+  mail: (p: P) => <Icon {...p}><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></Icon>,
+  lock: (p: P) => <Icon {...p}><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></Icon>,
+  plus: (p: P) => <Icon {...p}><path d="M12 5v14M5 12h14" /></Icon>,
+  chevronRight: (p: P) => <Icon {...p}><path d="m9 6 6 6-6 6" /></Icon>,
 };
 
 export type IconName = keyof typeof icons;

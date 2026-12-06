@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { NavLink, Outlet } from 'react-router';
+import { NavLink, Outlet, useLocation } from 'react-router';
 import { useAuth } from '../auth/AuthContext';
 import type { Role } from '../api/types';
 import { icons, type IconName } from './icons';
@@ -45,8 +45,11 @@ function Brand() {
 export function Layout() {
   const { profile, logout } = useAuth();
   const [open, setOpen] = useState(false);
+  const { pathname } = useLocation();
   if (!profile) return null;
   const items = NAV.filter((n) => n.roles.includes(profile.role));
+  const current = items.find((n) => pathname === n.to || pathname.startsWith(`${n.to}/`));
+  const today = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
 
   const sidebar = (
     <div className="flex h-full flex-col bg-slate-900">
@@ -114,20 +117,43 @@ export function Layout() {
       )}
 
       <div className="md:pl-64">
-        {/* Mobile top bar */}
-        <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-slate-200 bg-white/90 px-4 backdrop-blur md:hidden">
-          <button className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-100" onClick={() => setOpen(true)} aria-expanded={open} aria-label="Menu">
-            {icons.menu({})}
-          </button>
-          <span className="flex items-center gap-2 font-semibold text-slate-900">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 text-white">{icons.bolt({ className: 'h-4 w-4' })}</span>
-            Field Service
-          </span>
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-50 text-xs font-semibold text-indigo-700">{initials(profile.fullName)}</span>
+        {/* Top bar: menu button + brand on mobile, current section + user on desktop */}
+        <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-slate-200/80 bg-white/85 px-4 backdrop-blur-md sm:px-6 md:h-16 lg:px-8">
+          <div className="flex min-w-0 items-center gap-3">
+            <button className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-100 md:hidden" onClick={() => setOpen(true)} aria-expanded={open} aria-label="Menu">
+              {icons.menu({})}
+            </button>
+            <span className="flex items-center gap-2 font-semibold text-slate-900 md:hidden">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 text-white">{icons.bolt({ className: 'h-4 w-4' })}</span>
+              Field Service
+            </span>
+            <div className="hidden min-w-0 items-center gap-2 text-sm md:flex">
+              <span className="text-slate-400">{ROLE_LABEL[profile.role]}</span>
+              {current && (
+                <>
+                  {icons.chevronRight({ className: 'h-4 w-4 text-slate-300' })}
+                  <span className="flex items-center gap-2 truncate font-semibold text-slate-800">
+                    {icons[current.icon]({ className: 'h-4 w-4 text-indigo-500' })}
+                    {current.label}
+                  </span>
+                </>
+              )}
+            </div>
+          </div>
+          <div className="flex items-center gap-4">
+            <span className="hidden text-sm text-slate-500 lg:inline">{today}</span>
+            <span className="hidden h-6 w-px bg-slate-200 lg:block" aria-hidden="true" />
+            <NavLink to="/account" className="flex items-center gap-2.5 rounded-full p-0.5 pr-1 transition hover:bg-slate-100 md:pr-3" title="Account">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-xs font-semibold text-white">{initials(profile.fullName)}</span>
+              <span className="hidden max-w-40 truncate text-sm font-medium text-slate-700 md:inline">{profile.fullName}</span>
+            </NavLink>
+          </div>
         </header>
 
         <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-          <Outlet />
+          <div key={pathname} className="anim-rise">
+            <Outlet />
+          </div>
         </main>
       </div>
     </div>

@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router';
 import { api } from '../../api/client';
 import type { Address, Customer, Plan, Subscription } from '../../api/types';
 import { useAuth } from '../../auth/AuthContext';
-import { Alert, Button, Card, Empty, Field, PageTitle, changedFields, formatMoney, useAction, useForm, useLoad } from '../../components/ui';
+import { icons } from '../../components/icons';
+import { Alert, Button, Card, Empty, Field, Loading, PageTitle, changedFields, formatMoney, useAction, useDialog, useForm, useLoad } from '../../components/ui';
 
 function useMyCustomerId(): string | null {
   return useAuth().profile?.customer?.id ?? null;
@@ -15,9 +16,10 @@ export function MyDetailsPage() {
   if (!customerId) return <Alert>Your account has no customer record.</Alert>;
   return (
     <>
-      <PageTitle>My details</PageTitle>
+      <PageTitle description="Your contact details and the addresses where we install.">My details</PageTitle>
       <div className="space-y-4">
         {customer.error && <Alert>{customer.error}</Alert>}
+        {customer.loading && !customer.data && <Loading />}
         {customer.data && <ContactDetails customer={customer.data} onSaved={customer.reload} />}
         <AddressManager customerId={customerId} />
       </div>
@@ -30,7 +32,7 @@ export function BuyPlanPage() {
   if (!customerId) return <Alert>Your account has no customer record.</Alert>;
   return (
     <>
-      <PageTitle>Buy a plan</PageTitle>
+      <PageTitle description="Pick a plan, choose where to install it, and you're done.">Buy a plan</PageTitle>
       <BuyPlan customerId={customerId} />
     </>
   );
@@ -49,11 +51,14 @@ export function ContactDetails({ customer, onSaved }: { customer: Customer; onSa
     );
   }
   return (
-    <Card title="Contact details" actions={<Button variant="secondary" onClick={() => setEditing(true)}>Edit</Button>}>
-      <dl className="grid gap-2 text-sm sm:grid-cols-3">
-        <div><dt className="text-slate-500">Name</dt><dd>{customer.fullName}</dd></div>
-        <div><dt className="text-slate-500">Email</dt><dd>{customer.email ?? '–'}</dd></div>
-        <div><dt className="text-slate-500">Phone</dt><dd>{customer.phone ?? '–'}</dd></div>
+    <Card title="Contact details" actions={<Button variant="secondary" onClick={() => setEditing(true)}>{icons.note({ className: 'h-4 w-4' })}Edit</Button>}>
+      <dl className="grid gap-3 text-sm sm:grid-cols-3">
+        {([['Name', customer.fullName, icons.user], ['Email', customer.email ?? '–', icons.mail], ['Phone', customer.phone ?? '–', icons.phone]] as const).map(([k, v, icon]) => (
+          <div key={k} className="flex items-center gap-3 rounded-xl bg-slate-50 p-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-indigo-500 shadow-xs ring-1 ring-slate-200">{icon({ className: 'h-4 w-4' })}</span>
+            <span className="min-w-0"><dt className="text-xs text-slate-500">{k}</dt><dd className="truncate font-medium text-slate-900">{v}</dd></span>
+          </div>
+        ))}
       </dl>
     </Card>
   );
@@ -98,9 +103,10 @@ export function AddressManager({ customerId }: { customerId: string }) {
   const list = useLoad(() => api.page<Address>(`/customers/${customerId}/addresses`, { pageSize: 100 }), [customerId]);
   const [editing, setEditing] = useState<Address | null>(null);
   const { busy, error, run } = useAction();
+  const dialog = useDialog();
 
   const archive = async (id: string) => {
-    if (!window.confirm('Remove this address? Existing subscriptions keep it.')) return;
+    if (!(await dialog.confirm({ title: 'Remove this address?', message: 'Existing subscriptions keep it.', confirmLabel: 'Remove', danger: true }))) return;
     const ok = await run(() => api.delete(`/customers/${customerId}/addresses/${id}`));
     if (ok !== undefined) {
       if (editing?.id === id) setEditing(null);
@@ -109,27 +115,30 @@ export function AddressManager({ customerId }: { customerId: string }) {
   };
 
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid items-start gap-4 md:grid-cols-2">
       <Card title="Saved addresses">
         {list.error && <Alert>{list.error}</Alert>}
         {error && <Alert>{error}</Alert>}
         {list.data && list.data.data.length === 0 && <Empty>No addresses yet.</Empty>}
         <ul className="space-y-2">
           {list.data?.data.map((a) => (
-            <li key={a.id} className="flex items-start justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50/50 p-3 text-sm">
-              <span>
-                {a.label && <strong className="block">{a.label}</strong>}
-                {a.line1}{a.line2 ? `, ${a.line2}` : ''}, {a.city}, {a.state} {a.postalCode}, {a.country}
+            <li key={a.id} className={`flex items-start justify-between gap-3 rounded-xl border p-3 text-sm transition ${editing?.id === a.id ? 'border-indigo-300 bg-indigo-50/50 ring-2 ring-indigo-100' : 'border-slate-200 hover:border-slate-300'}`}>
+              <span className="flex min-w-0 gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">{icons.details({ className: 'h-4 w-4' })}</span>
+                <span className="min-w-0 text-slate-600">
+                  {a.label && <strong className="block text-slate-900">{a.label}</strong>}
+                  {a.line1}{a.line2 ? `, ${a.line2}` : ''}, {a.city}, {a.state} {a.postalCode}, {a.country}
+                </span>
               </span>
               <span className="flex shrink-0 gap-1">
                 <Button variant="ghost" disabled={busy} onClick={() => setEditing(a)}>Edit</Button>
-                <Button variant="ghost" disabled={busy} onClick={() => void archive(a.id)}>Remove</Button>
+                <Button variant="danger-ghost" disabled={busy} onClick={() => void archive(a.id)}>Remove</Button>
               </span>
             </li>
           ))}
         </ul>
       </Card>
-      <Card title={editing ? 'Edit address' : 'Add an address'}>
+      <Card title={<span className="flex items-center gap-2">{editing ? icons.note({ className: 'h-4 w-4 text-indigo-500' }) : icons.plus({ className: 'h-4 w-4 text-indigo-500' })}{editing ? 'Edit address' : 'Add an address'}</span>}>
         <AddressForm
           key={editing?.id ?? 'new'}
           customerId={customerId}
@@ -166,7 +175,7 @@ function AddressForm({ customerId, address, onDone, onCancel }: {
 
   return (
     <form onSubmit={save} className="space-y-3">
-      {address && <p className="text-xs text-slate-500">If a subscription already uses this address, only the label can change. Add a new address for a new location.</p>}
+      {address && <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-500">If a subscription already uses this address, only the label can change. Add a new address for a new location.</p>}
       {f.error && <Alert>{f.error}</Alert>}
       <Field label="Label (optional, e.g. Home)" error={f.fieldErrors.label}><input className="input" {...f.bind('label')} /></Field>
       <Field label="Address line 1" error={f.fieldErrors.line1}><input className="input" required {...f.bind('line1')} /></Field>
@@ -219,6 +228,7 @@ export function BuyPlan({ customerId, asOffice = false }: { customerId: string; 
   return (
     <div className="space-y-4">
       {plans.error && <Alert>{plans.error}</Alert>}
+      {plans.loading && !plans.data && <Loading>Loading plans…</Loading>}
       {byService.length === 0 && plans.data && <Empty>No plans are on sale right now.</Empty>}
       {byService.map(([service, list]) => (
         <Card key={service} title={service}>
@@ -229,11 +239,14 @@ export function BuyPlan({ customerId, asOffice = false }: { customerId: string; 
                 type="button"
                 onClick={() => setPlanId(p.id)}
                 aria-pressed={planId === p.id}
-                className={`rounded-lg border p-3 text-left transition ${planId === p.id ? 'border-indigo-600 ring-2 ring-indigo-200' : 'border-slate-200 hover:border-indigo-300'}`}
+                className={`group relative rounded-xl border p-4 text-left transition ${planId === p.id ? 'border-indigo-500 bg-indigo-50/40 ring-2 ring-indigo-200' : 'border-slate-200 hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md'}`}
               >
-                <span className="block font-semibold">{p.name}</span>
-                <span className="block text-lg">{formatMoney(p.priceMinor)}</span>
-                <span className="block text-xs text-slate-500">{p.durationMonths} months</span>
+                <span className={`absolute top-3 right-3 flex h-5 w-5 items-center justify-center rounded-full border transition ${planId === p.id ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300 bg-white text-transparent'}`}>
+                  {icons.check({ className: 'h-3 w-3' })}
+                </span>
+                <span className="block pr-6 font-semibold text-slate-900">{p.name}</span>
+                <span className="mt-2 block text-2xl font-bold tracking-tight text-slate-900 tabular-nums">{formatMoney(p.priceMinor)}</span>
+                <span className="mt-0.5 block text-xs text-slate-500">for {p.durationMonths} months</span>
               </button>
             ))}
           </div>
@@ -252,13 +265,13 @@ export function BuyPlan({ customerId, asOffice = false }: { customerId: string; 
             <input className="input" type="date" value={preferredInstallDate} onChange={(e) => setDate(e.target.value)} />
           </Field>
         </div>
-        {addresses.data?.data.length === 0 && <p className="mt-2 text-sm text-amber-800">Add an address first.</p>}
+        {addresses.data?.data.length === 0 && <div className="mt-3"><Alert kind="warning">Add an address first.</Alert></div>}
         {selected && (
-          <details className="mt-3 text-sm"><summary className="cursor-pointer text-indigo-700">Plan terms</summary><p className="mt-2 whitespace-pre-wrap text-slate-600">{selected.terms}</p></details>
+          <details className="mt-3 text-sm"><summary className="cursor-pointer text-indigo-600">Plan terms</summary><p className="mt-2 rounded-lg bg-slate-50 p-3 whitespace-pre-wrap text-slate-600">{selected.terms}</p></details>
         )}
-        <div className="mt-4 space-y-2">
+        <div className="mt-5 space-y-3 border-t border-slate-100 pt-4">
           {error && <Alert>{error}</Alert>}
-          <Button disabled={busy || !planId || !addressId} onClick={() => void buy()}>
+          <Button className="h-11 px-5" disabled={busy || !planId || !addressId} onClick={() => void buy()}>
             {selected ? `Buy for ${formatMoney(selected.priceMinor)}` : 'Buy'}
           </Button>
           <p className="text-xs text-slate-500">The subscription starts after payment and installation are both done.</p>

@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import { AuthProvider } from './auth/AuthContext';
 import { App } from './App';
+import { DialogProvider } from './components/ui';
 import './index.css';
 
 // Production only: caches the app shell so field engineers can open the app offline.
@@ -19,7 +20,9 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <AuthProvider>
-        <App />
+        <DialogProvider>
+          <App />
+        </DialogProvider>
       </AuthProvider>
     </BrowserRouter>
   </StrictMode>,

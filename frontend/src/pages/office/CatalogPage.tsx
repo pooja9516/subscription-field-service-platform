@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { api } from '../../api/client';
 import type { Branch, Plan, Service } from '../../api/types';
-import { Alert, Button, Card, Field, PageTitle, StatusBadge, Table, formatMoney, useAction, useForm, useLoad } from '../../components/ui';
+import { icons } from '../../components/icons';
+import { Alert, Button, Card, Field, PageTitle, StatusBadge, Table, formatMoney, useAction, useDialog, useForm, useLoad } from '../../components/ui';
 
 /**
  * Super Admin: branches, services and plans. Price changes never affect existing
@@ -13,55 +14,61 @@ export function CatalogPage() {
   const plans = useLoad(() => api.page<Plan>('/plans', { pageSize: 100 }), []);
   const { busy, error, run } = useAction();
   const [editing, setEditing] = useState<Plan | null>(null);
+  const dialog = useDialog();
 
-  const toggle = async (path: string, isActive: boolean) => {
+  const toggle = async (path: string, isActive: boolean, name?: string) => {
+    if (isActive && name && !(await dialog.confirm({ title: `Take ${name} out of use?`, message: 'It stays in history and can be switched back on at any time.', confirmLabel: 'Confirm', danger: true }))) return;
     const ok = await run(() => api.patch(path, { isActive: !isActive }));
     if (ok !== undefined) { await branches.reload(); await services.reload(); await plans.reload(); }
   };
 
   return (
     <>
-      <PageTitle>Branches &amp; catalogue</PageTitle>
+      <PageTitle description="Branches, the services you sell, and the plans customers can buy.">Branches &amp; catalogue</PageTitle>
       {error && <div className="mb-3"><Alert>{error}</Alert></div>}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card title="Branches">
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <Card title={<span className="flex items-center gap-2">{icons.staff({ className: 'h-4 w-4 text-indigo-500' })}Branches</span>}>
           <Table
+            loading={branches.loading}
             rows={branches.data?.data ?? []}
             empty="No branches yet. Create the first one to add staff and customers."
             columns={[
-              { header: 'Code', cell: (b) => <code className="text-xs">{b.code}</code> },
-              { header: 'Name', cell: (b) => b.name },
+              { header: 'Code', cell: (b) => <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-600">{b.code}</code> },
+              { header: 'Name', cell: (b) => <span className="font-medium text-slate-900">{b.name}</span> },
               { header: 'Status', cell: (b) => <StatusBadge status={b.isActive === false ? 'INACTIVE' : 'ACTIVE'} /> },
-              { header: '', cell: (b) => <Button variant="ghost" disabled={busy} onClick={() => void toggle(`/branches/${b.id}`, b.isActive !== false)}>{b.isActive === false ? 'Re-open' : 'Close'}</Button> },
+              { header: '', cell: (b) => <Button variant="ghost" disabled={busy} onClick={() => void toggle(`/branches/${b.id}`, b.isActive !== false, `branch ${b.name}`)}>{b.isActive === false ? 'Re-open' : 'Close'}</Button> },
             ]}
           />
           <NewBranch onDone={branches.reload} />
         </Card>
-        <Card title="Services">
+        <Card title={<span className="flex items-center gap-2">{icons.catalog({ className: 'h-4 w-4 text-indigo-500' })}Services</span>}>
           <Table
+            loading={services.loading}
             rows={services.data?.data ?? []}
             columns={[
-              { header: 'Code', cell: (s) => <code className="text-xs">{s.code}</code> },
-              { header: 'Name', cell: (s) => s.name },
+              { header: 'Code', cell: (s) => <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-600">{s.code}</code> },
+              { header: 'Name', cell: (s) => <span className="font-medium text-slate-900">{s.name}</span> },
               { header: 'Status', cell: (s) => <StatusBadge status={s.isActive ? 'ACTIVE' : 'INACTIVE'} /> },
-              { header: '', cell: (s) => <Button variant="ghost" disabled={busy} onClick={() => void toggle(`/services/${s.id}`, s.isActive)}>{s.isActive ? 'Retire' : 'Re-enable'}</Button> },
+              { header: '', cell: (s) => <Button variant="ghost" disabled={busy} onClick={() => void toggle(`/services/${s.id}`, s.isActive, `service ${s.name}`)}>{s.isActive ? 'Retire' : 'Re-enable'}</Button> },
             ]}
           />
           <NewService onDone={services.reload} />
         </Card>
-        <Card title="Plans">
+        <div className="lg:col-span-2">
+        <Card title={<span className="flex items-center gap-2">{icons.subscriptions({ className: 'h-4 w-4 text-indigo-500' })}Plans</span>}>
           <Table
+            loading={plans.loading}
             rows={plans.data?.data ?? []}
             columns={[
-              { header: 'Plan', cell: (p) => <span>{p.name}<br /><span className="text-xs text-slate-500">{p.service.name}</span></span> },
-              { header: 'Price', cell: (p) => `${formatMoney(p.priceMinor)} / ${p.durationMonths} mo` },
+              { header: 'Plan', cell: (p) => <span><span className="font-medium text-slate-900">{p.name}</span><br /><span className="text-xs text-slate-500">{p.service.name}</span></span> },
+              { header: 'Price', cell: (p) => <span className="whitespace-nowrap"><span className="font-semibold text-slate-900 tabular-nums">{formatMoney(p.priceMinor)}</span> <span className="text-xs text-slate-500">/ {p.durationMonths} mo</span></span> },
               { header: 'Status', cell: (p) => <StatusBadge status={p.isActive ? 'ACTIVE' : 'INACTIVE'} /> },
               {
                 header: '',
                 cell: (p) => (
                   <span className="flex gap-1">
                     <Button variant="ghost" disabled={busy} onClick={() => setEditing(p)}>Edit</Button>
-                    <Button variant="ghost" disabled={busy} onClick={() => void toggle(`/plans/${p.id}`, p.isActive)}>{p.isActive ? 'Retire' : 'Re-enable'}</Button>
+                    <Button variant="ghost" disabled={busy} onClick={() => void toggle(`/plans/${p.id}`, p.isActive, `plan ${p.name}`)}>{p.isActive ? 'Retire' : 'Re-enable'}</Button>
                   </span>
                 ),
               },
@@ -78,6 +85,7 @@ export function CatalogPage() {
             <NewPlan services={services.data?.data ?? []} onDone={plans.reload} />
           )}
         </Card>
+        </div>
       </div>
     </>
   );
@@ -94,7 +102,7 @@ function NewBranch({ onDone }: { onDone: () => Promise<void> }) {
   };
   return (
     <form onSubmit={create} className="mt-5 space-y-3 border-t border-slate-100 pt-5">
-      <h3 className="text-sm font-semibold">New branch</h3>
+      <h3 className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">{icons.plus({ className: 'h-4 w-4 text-indigo-500' })}New branch</h3>
       {f.error && <Alert>{f.error}</Alert>}
       <div className="grid grid-cols-2 gap-3">
         <Field label="Code" error={f.fieldErrors.code}><input className="input" required {...f.bind('code')} /></Field>
@@ -114,7 +122,7 @@ function NewService({ onDone }: { onDone: () => Promise<void> }) {
   };
   return (
     <form onSubmit={create} className="mt-5 space-y-3 border-t border-slate-100 pt-5">
-      <h3 className="text-sm font-semibold">New service</h3>
+      <h3 className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">{icons.plus({ className: 'h-4 w-4 text-indigo-500' })}New service</h3>
       {f.error && <Alert>{f.error}</Alert>}
       <div className="grid grid-cols-2 gap-3">
         <Field label="Code" error={f.fieldErrors.code}><input className="input" required {...f.bind('code')} /></Field>
@@ -135,7 +143,7 @@ function NewPlan({ services, onDone }: { services: Service[]; onDone: () => Prom
   };
   return (
     <form onSubmit={create} className="mt-5 space-y-3 border-t border-slate-100 pt-5">
-      <h3 className="text-sm font-semibold">New plan</h3>
+      <h3 className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">{icons.plus({ className: 'h-4 w-4 text-indigo-500' })}New plan</h3>
       {f.error && <Alert>{f.error}</Alert>}
       <Field label="Service" error={f.fieldErrors.serviceId}>
         <select className="input" required {...f.bind('serviceId')}>
@@ -169,7 +177,7 @@ function EditPlan({ plan, onDone, onCancel }: { plan: Plan; onDone: () => Promis
   };
   return (
     <form onSubmit={save} className="mt-5 space-y-3 border-t border-slate-100 pt-5">
-      <h3 className="text-sm font-semibold">Edit plan: {plan.service.name}, {plan.name}</h3>
+      <h3 className="text-sm font-semibold text-slate-900">Edit plan: {plan.service.name}, {plan.name}</h3>
       <Alert kind="info">New purchases use the new values. Existing subscriptions keep the price and terms they were bought with.</Alert>
       {f.error && <Alert>{f.error}</Alert>}
       <div className="grid grid-cols-2 gap-3">
