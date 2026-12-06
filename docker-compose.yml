@@ -1,0 +1,80 @@
+# Whole stack on one machine:  cp .env.example .env  (fill in values), then
+#   docker compose up --build
+# App: http://localhost:8080   API docs: http://localhost:8080/api/docs
+#
+# Startup order: db (healthy) -> migrate (applies migrations + seeds the first
+# Super Admin, then exits) -> backend (healthy) -> frontend.
+
+name: field-service
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-field_service}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    # Not published to the host: only the backend reaches it on the internal network.
+
+  migrate:
+    build:
+      context: ./backend
+      target: build
+    # $$ passes a literal $ to the shell. Demo data is loaded only when SEED_DEMO_DATA=true.
+    command: ["sh", "-c", "npx prisma migrate deploy && npm run db:seed && if [ \"$$SEED_DEMO_DATA\" = true ]; then npm run db:seed:demo; fi"]
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-field_service}?schema=public
+      SEED_SUPER_ADMIN_EMAIL: ${SEED_SUPER_ADMIN_EMAIL:?set SEED_SUPER_ADMIN_EMAIL in .env}
+      SEED_SUPER_ADMIN_PASSWORD: ${SEED_SUPER_ADMIN_PASSWORD:?set SEED_SUPER_ADMIN_PASSWORD in .env}
+      SEED_SUPER_ADMIN_NAME: ${SEED_SUPER_ADMIN_NAME:-Platform Administrator}
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-false}
+      SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  backend:
+    build:
+      context: ./backend
+      target: runtime
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-field_service}?schema=public
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      JWT_EXPIRES_IN_SECONDS: ${JWT_EXPIRES_IN_SECONDS:-900}
+      BCRYPT_ROUNDS: ${BCRYPT_ROUNDS:-12}
+      PAYMENT_PROVIDER: mock
+      PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:?set PAYMENT_WEBHOOK_SECRET in .env}
+      ENABLE_PAYMENT_SIMULATOR: ${ENABLE_PAYMENT_SIMULATOR:-false}
+      CORS_ORIGINS: ${PUBLIC_ORIGIN:-http://localhost:8080}
+      # One reverse proxy (nginx in the frontend container) sits in front.
+      TRUST_PROXY: 1
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_ENABLE_PAYMENT_SIMULATOR: ${ENABLE_PAYMENT_SIMULATOR:-false}
+    ports:
+      - "${APP_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  db-data:
