@@ -1,0 +1,3 @@
+# Store and check out text files with LF on every OS (CI and Docker images run on Linux).
+* text=auto eol=lf
+*.png binary
