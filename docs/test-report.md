@@ -22,6 +22,7 @@ Nothing was estimated. Where something could **not** be run, this report says so
 | Frontend production build | `tsc --noEmit && vite build` | passes |
 | End-to-end smoke test, through the frontend dev proxy (5 Dec) | `backend/scripts/smoke-test.ts` against API + Vite | **37 / 37 checks passed** |
 | End-to-end smoke test, production build (5 and 6 Dec) | same script against the compiled build (`node dist/server.js`, `NODE_ENV=production`) | **37 / 37 checks passed** |
+| GitHub Actions CI, [run #1](https://github.com/pooja9516/subscription-field-service-platform/actions/runs/47653325221) (6 Dec) | backend, frontend and e2e jobs on Linux | **all 3 jobs passed** (section 7) |
 | Seed commands (6 Dec) | `db:seed`, `db:seed:demo` (twice), demo logins | all as expected (section 5, run 3) |
 | Mutation checks (bugs inserted on purpose) | scripted: change code, run tests, restore | **every inserted bug was caught**: backend modules 7–12 + OpenAPI, frontend 13 / 13 |
 
@@ -229,15 +230,9 @@ to check for that job instead.
 
 ## 6. What was not verified
 
-- **Docker images and Docker Compose** were not built or started: Docker is not
-  installed on the development machine. The production build was checked without
-  Docker instead (section 5, run 2). The first real image build will happen in CI
-  (`e2e` job) or on a machine with Docker.
-- **GitHub Actions** has not run yet: the project has not been pushed to
-  GitHub. The workflow and `docker-compose.yml` were checked only by reading
-  them. Its `e2e` job builds the images, starts Compose with demo data, runs
-  the smoke test and signs in as the demo customer, so the first green run
-  also verifies Docker.
+- **Docker on a developer machine:** the development machine has no Docker.
+  The images and the Compose stack were built and started only in GitHub
+  Actions on Linux (section 7), not with Docker Desktop on Windows or macOS.
 - **No browser automation (e.g. Playwright):** the screens were checked by
   TypeScript, by the component tests above, and by the production build.
   Visual layout on real phones was **not** tested.
@@ -246,3 +241,18 @@ to check for that job instead.
   `index.html`. It has **not** been tried in a real browser in airplane mode.
 - **Frontend code coverage** was not measured (`@vitest/coverage-v8` is not installed).
 - **Load / performance testing** was not done.
+
+## 7. Continuous integration (GitHub Actions)
+
+The first CI run,
+[run #1](https://github.com/pooja9516/subscription-field-service-platform/actions/runs/47653325221)
+on commit `4e73277` (6 December 2026), **passed all three jobs** in 3 min 30 s:
+
+| Job | What it ran | Result | Time |
+|-----|-------------|--------|-----:|
+| backend | `npm ci`, Prisma validate and generate, typecheck, all tests with coverage on a PostgreSQL 17 service container, production build, check that `docs/openapi.json` is up to date | passed | 1 m 36 s |
+| frontend | `npm ci`, typecheck, tests, production build | passed | 27 s |
+| e2e | built both Docker images, started the whole Compose stack (database, migrations, Super Admin and demo data, API, nginx), ran the 37-check smoke test through nginx, signed in as the demo customer, loaded a deep link of the single-page app | passed | 1 m 49 s |
+
+This is the first time the Docker images and the Compose stack were built and
+started; they worked without changes.

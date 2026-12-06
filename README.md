@@ -1,5 +1,7 @@
 # Subscription & Field Service Management Platform
 
+[![CI](https://github.com/pooja9516/subscription-field-service-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/pooja9516/subscription-field-service-platform/actions/workflows/ci.yml)
+
 A full-stack platform for a subscription-based service business, such as an internet, cable or security-system provider:
 
 - **customers** buy service plans for their addresses and pay online,
@@ -236,10 +238,10 @@ These are deliberately excluded and will be listed again under *Known Limitation
 | 5a | Backend (Express + TS + Prisma) | `backend/` | 4–5 | Done (12 modules) |
 | 5b | Frontend (React + TS + Vite + Tailwind) | `frontend/` | 6 | Done (customer, office and offline-capable engineer screens) |
 | 5c | Automated tests | `backend/tests/`, `frontend/src/**/*.test.ts(x)`, `backend/scripts/smoke-test.ts` | 5, 8 | Done (285 backend + 43 frontend tests, 37-check end-to-end smoke test) |
-| 6a | Dockerfiles (backend, frontend) | `backend/Dockerfile`, `frontend/Dockerfile` | 9 | Written. Note: Not built on the development machine (no Docker there); see [Known Limitations](#known-limitations) |
-| 6b | Docker Compose with PostgreSQL | `docker-compose.yml` | 9 | Written (same caveat as 6a) |
+| 6a | Dockerfiles (backend, frontend) | `backend/Dockerfile`, `frontend/Dockerfile` | 9 | Done (images built in CI) |
+| 6b | Docker Compose with PostgreSQL | `docker-compose.yml` | 9 | Done (whole stack started in CI, smoke test passed) |
 | 6c | Environment variable examples | `.env.example`, `backend/.env.example`, `frontend/.env.example` | 4, 6, 9 | Done (placeholders only) |
-| 6d | GitHub Actions CI | `.github/workflows/ci.yml` | 9 | Written (not yet run on GitHub) |
+| 6d | GitHub Actions CI | `.github/workflows/ci.yml` | 9 | Done ([first run](https://github.com/pooja9516/subscription-field-service-platform/actions/runs/47653325221): backend, frontend and e2e all passed) |
 | 6e | Setup & deployment instructions | [Getting Started](#getting-started) | 9 | Done |
 | 7a | Test report (from real test runs) | [`docs/test-report.md`](docs/test-report.md) | 8 | Done |
 | 7b | Error-handling strategy | [Error Handling Strategy](#error-handling-strategy) | 4, 10 | Done |
@@ -258,7 +260,7 @@ These are deliberately excluded and will be listed again under *Known Limitation
 | 6 | Frontend | Complete (typecheck, 37 tests and production build pass) |
 | 7 | API documentation | Complete (OpenAPI generated from the Zod schemas, Swagger UI) |
 | 8 | Testing & edge cases | Complete ([test report](docs/test-report.md)) |
-| 9 | Docker & CI/CD | Files complete. The production build was verified without Docker (see the test report); the images themselves are not built yet |
+| 9 | Docker & CI/CD | Complete (images built and Compose stack tested in GitHub Actions) |
 | 10 | Final review & submission | Complete |
 
 ## Getting Started
@@ -482,13 +484,11 @@ message, details, requestId):
 
 Honest list of what is missing, simplified or not verified:
 
-**Not verified on the development machine**
+**Not verified**
 
-- **Docker images and Compose were not built or started**, and **GitHub Actions
-  has not run**: Docker and Git are not installed on the machine this was built
-  on. The production build was verified without Docker instead (pruned
-  dependencies, `NODE_ENV=production`, full end-to-end smoke test). The first
-  real image build will happen in CI or on a machine with Docker. Details are in
+- **Docker was only run in CI.** The development machine has no Docker, so the
+  images and the Compose stack have been built and started only by GitHub
+  Actions (Linux), not on Windows or macOS with Docker Desktop. Details are in
   [docs/test-report.md](docs/test-report.md#6-what-was-not-verified).
 - **No browser automation:** screens are covered by component tests, TypeScript
   and the build, but not by Playwright or Cypress. They were not checked on real
