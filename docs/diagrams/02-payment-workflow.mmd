@@ -1,0 +1,55 @@
+%% Payment workflow – purchase, checkout, webhook processing
+sequenceDiagram
+    autonumber
+    actor C as Customer
+    participant FE as React SPA
+    participant API as Express API
+    participant DB as PostgreSQL
+    participant PSP as Payment Provider (mock)
+
+    C->>FE: Choose plan and address
+    FE->>API: POST /subscriptions
+    API->>DB: TX: subscription (pending + plan snapshot), invoice (open), installation job (pending), audit
+    API-->>FE: 201 subscription + invoice
+
+    C->>FE: Pay invoice
+    FE->>API: POST /invoices/:id/payments (Idempotency-Key header)
+    API->>DB: Invoice open? Payment already created for this key?
+    alt Key already used
+        API-->>FE: 200 existing payment (no second charge)
+    else New checkout
+        API->>PSP: createPayment(amount, currency, invoiceId)
+        PSP-->>API: providerPaymentId
+        API->>DB: INSERT payment (pending, provider_payment_id UNIQUE)
+        API-->>FE: 201 payment pending
+    end
+
+    Note over PSP,API: Seconds to hours later. Provider retries on timeout or 5xx, re-sending the same event id.
+
+    PSP->>API: POST /webhooks/payments (raw body + signature + timestamp headers)
+    API->>API: Verify HMAC-SHA256 with timing-safe compare, check timestamp tolerance
+    alt Signature invalid or timestamp too old
+        API-->>PSP: 401 rejected, nothing processed, security warning logged
+    else Signature valid
+        API->>DB: BEGIN, INSERT payment_event (provider_event_id UNIQUE)
+        alt Unique violation = event already processed
+            API->>DB: ROLLBACK
+            API-->>PSP: 200 duplicate, ignored
+        else New event
+            API->>DB: Lock subscription, invoice and payment rows (FOR UPDATE)
+            alt Event = payment.failed
+                API->>DB: payment = failed, invoice stays open (customer may retry)
+            else Amount or currency differs from invoice
+                API->>DB: payment = amount_mismatch, flagged for review, invoice unchanged
+            else Success but invoice already paid, or subscription cancelled or expired
+                API->>DB: payment = succeeded, refund_required = true, no activation
+            else Success and everything matches
+                API->>DB: payment = succeeded, invoice = paid
+                API->>API: ActivationService.tryActivate(subscription)
+            end
+            API->>DB: INSERT audit_log, COMMIT
+            API-->>PSP: 200 processed
+        end
+    end
+
+    Note over API,DB: Any unexpected error rolls back the whole transaction and returns 500, so the provider retries safely.

@@ -1,0 +1,49 @@
+%% Installation workflow with offline synchronisation and conflict handling
+sequenceDiagram
+    autonumber
+    actor O as Office Staff
+    participant API as Express API
+    participant DB as PostgreSQL
+    participant APP as Engineer App
+    participant Q as IndexedDB outbox
+    actor E as Engineer
+
+    O->>API: PATCH /installation-jobs/:id/assign (engineerId, expected version 1)
+    API->>DB: job pending → assigned, version 1 → 2, audit
+    E->>APP: Open app while online
+    APP->>API: GET /engineer/jobs
+    API-->>APP: Assigned jobs (job version 2)
+    APP->>Q: Cache jobs locally
+
+    Note over APP: Connection lost
+    E->>APP: Tap "Start work", later "Complete"
+    APP->>Q: Enqueue U1 (key K1, baseVersion 2, to in_progress)
+    APP->>Q: Enqueue U2 (key K2, baseVersion 3, to completed, dependsOn K1)
+    Note over APP: UI shows 2 updates waiting to sync
+
+    opt Office changes the job while the engineer is offline
+        O->>API: Cancel or reschedule job
+        API->>DB: status / schedule changed, version 2 → 3, audit
+    end
+
+    Note over APP: Connection restored (online event or retry timer)
+    APP->>API: POST /sync/installation-updates [U1, U2] in creation order
+    loop Each update, in its own transaction, job row locked
+        API->>DB: Idempotency key already stored?
+        alt Key already processed
+            API-->>APP: duplicate (original result returned)
+        else Job cancelled, OR baseVersion ≠ current version, OR dependsOn update not applied
+            API->>DB: Store update as conflict, audit
+            API-->>APP: conflict + current job from server
+        else Engineer not assigned, OR transition not allowed
+            API->>DB: Store update as rejected, audit
+            API-->>APP: rejected + reason
+        else Valid
+            API->>DB: Apply status, version + 1, store update as applied, audit
+            API->>API: If completed → ActivationService.tryActivate()
+            API-->>APP: applied + new version
+        end
+    end
+
+    APP->>Q: Remove applied and duplicate items, keep conflicts for review
+    APP-->>E: Show conflicts and refreshed job (office change wins)

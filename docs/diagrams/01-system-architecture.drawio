@@ -1,0 +1,162 @@
+<mxfile host="app.diagrams.net" agent="hand-authored" version="24.0.0">
+  <diagram id="system-architecture" name="System Architecture">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1320" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- ===== Client container ===== -->
+        <mxCell id="client" value="&lt;b&gt;Browser – React SPA&lt;/b&gt;&lt;br&gt;Vite + TypeScript + Tailwind" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;verticalAlign=top;arcSize=4;" vertex="1" parent="1">
+          <mxGeometry x="20" y="60" width="300" height="540" as="geometry" />
+        </mxCell>
+        <mxCell id="cp" value="&lt;b&gt;Customer Portal&lt;/b&gt;&lt;br&gt;plans · addresses · pay · subscriptions" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="40" y="110" width="260" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="oc" value="&lt;b&gt;Office Console&lt;/b&gt;&lt;br&gt;Super Admin · Branch Admin" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="40" y="180" width="260" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="ea" value="&lt;b&gt;Engineer App&lt;/b&gt;&lt;br&gt;assigned jobs · status updates" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="40" y="250" width="260" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="offline" value="&lt;b&gt;Offline layer (engineer)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;dashed=1;verticalAlign=top;arcSize=6;" vertex="1" parent="1">
+          <mxGeometry x="40" y="320" width="260" height="260" as="geometry" />
+        </mxCell>
+        <mxCell id="sw" value="Service Worker&lt;br&gt;caches app shell" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="60" y="355" width="220" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="se" value="Sync Engine&lt;br&gt;replays outbox when online" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="60" y="415" width="220" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="idb" value="IndexedDB&lt;br&gt;job cache + update outbox" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#ffffff;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="60" y="480" width="220" height="80" as="geometry" />
+        </mxCell>
+
+        <!-- ===== API container ===== -->
+        <mxCell id="api" value="&lt;b&gt;Backend – Node.js + Express + TypeScript&lt;/b&gt;  (/api/v1)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;verticalAlign=top;arcSize=3;" vertex="1" parent="1">
+          <mxGeometry x="400" y="60" width="560" height="620" as="geometry" />
+        </mxCell>
+        <mxCell id="mw" value="&lt;b&gt;Middleware chain&lt;/b&gt;&lt;br&gt;helmet · CORS · request-id · pino logger&lt;br&gt;JWT auth → RBAC + branch scope → Zod validation" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="420" y="100" width="520" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="modules" value="&lt;b&gt;Business modules&lt;/b&gt;  (routes → controller → service)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f0f7ec;strokeColor=#82b366;dashed=1;verticalAlign=top;arcSize=4;" vertex="1" parent="1">
+          <mxGeometry x="410" y="180" width="540" height="250" as="geometry" />
+        </mxCell>
+        <mxCell id="m_auth" value="Auth and Users" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="420" y="210" width="160" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="m_branch" value="Branches" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="600" y="210" width="160" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="m_cust" value="Customers and Addresses" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="780" y="210" width="160" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="m_cat" value="Services and Plans" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="420" y="265" width="160" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="m_sub" value="Subscriptions" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="600" y="265" width="160" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="m_bill" value="Invoices and Payments" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="780" y="265" width="160" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="m_job" value="Installation Jobs" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="420" y="320" width="160" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="m_sync" value="Offline Sync" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="600" y="320" width="160" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="m_wh" value="Payment Webhooks&lt;br&gt;raw body + HMAC verify" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="780" y="320" width="160" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="m_aud" value="Audit Log" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="420" y="375" width="160" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="m_act" value="&lt;b&gt;Activation Service&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="600" y="375" width="160" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="m_docs" value="Swagger UI  /api/docs" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="780" y="375" width="160" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="prisma" value="&lt;b&gt;Prisma ORM&lt;/b&gt; – type-safe queries, interactive transactions" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="420" y="460" width="520" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="err" value="Central error handler&lt;br&gt;uniform error JSON" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="420" y="530" width="250" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="ppi" value="&lt;b&gt;PaymentProvider&lt;/b&gt; interface" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="690" y="530" width="250" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- ===== External systems ===== -->
+        <mxCell id="db" value="&lt;b&gt;PostgreSQL&lt;/b&gt;&lt;br&gt;FK · UNIQUE · CHECK constraints&lt;br&gt;transactions · row locks" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=12;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1">
+          <mxGeometry x="560" y="730" width="240" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="psp" value="&lt;b&gt;Mock Payment Provider&lt;/b&gt;&lt;br&gt;swappable for Stripe / Razorpay" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="1050" y="420" width="220" height="70" as="geometry" />
+        </mxCell>
+
+        <!-- ===== Edges ===== -->
+        <mxCell id="e1" value="HTTPS JSON + JWT" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;" edge="1" parent="1" source="ea" target="mw">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e1b" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;" edge="1" parent="1" source="cp" target="mw">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e1c" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;" edge="1" parent="1" source="oc" target="mw">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" value="POST /sync/installation-updates" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;dashed=1;" edge="1" parent="1" source="se" target="m_sync">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;" edge="1" parent="1" source="ea" target="idb">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="30" y="275" /><mxPoint x="30" y="520" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;" edge="1" parent="1" source="se" target="idb">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;" edge="1" parent="1" source="mw" target="modules">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;" edge="1" parent="1" source="modules" target="prisma">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" value="SQL" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;" edge="1" parent="1" source="prisma" target="db">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="980" y="480" /><mxPoint x="980" y="785" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;" edge="1" parent="1" source="m_bill" target="ppi">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="955" y="285" /><mxPoint x="955" y="555" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e9" value="createPayment()" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;" edge="1" parent="1" source="ppi" target="psp">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="1160" y="555" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e10" value="HMAC-signed webhook&lt;br&gt;(retries · duplicates · delays)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;dashed=1;strokeColor=#b85450;" edge="1" parent="1" source="psp" target="m_wh">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="1160" y="340" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=#d6b656;" edge="1" parent="1" source="m_wh" target="m_act">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;strokeColor=#d6b656;" edge="1" parent="1" source="m_sync" target="m_act">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e13" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;" edge="1" parent="1" source="m_act" target="m_aud">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Legend -->
+        <mxCell id="legend" value="&lt;b&gt;Legend&lt;/b&gt;&lt;br&gt;Yellow = reliability-critical modules (idempotent, transactional)&lt;br&gt;Dashed red = untrusted external input&lt;br&gt;Dashed grey = works without network" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#999999;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="20" y="730" width="400" height="80" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

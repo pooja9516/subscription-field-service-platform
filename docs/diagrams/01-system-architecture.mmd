@@ -1,0 +1,57 @@
+%% System architecture – Subscription & Field Service Management Platform
+flowchart LR
+    subgraph CLIENT["Browser – React SPA (Vite + TypeScript + Tailwind)"]
+        direction TB
+        CP["Customer Portal<br/>plans · addresses · pay · subscriptions"]
+        OC["Office Console<br/>Super Admin · Branch Admin"]
+        EA["Engineer App<br/>assigned jobs · status updates"]
+        subgraph OFFLINE["Offline layer (engineer)"]
+            direction TB
+            SW["Service Worker<br/>caches app shell"]
+            SE["Sync Engine<br/>replays outbox when online"]
+            IDB[("IndexedDB<br/>job cache + update outbox")]
+        end
+        EA --> IDB
+        SE --> IDB
+    end
+
+    subgraph API["Backend – Node.js + Express + TypeScript  (/api/v1)"]
+        direction TB
+        MW["Middleware chain<br/>helmet · CORS · request-id · pino logger<br/>JWT auth → RBAC + branch scope → Zod validation"]
+        subgraph MODULES["Business modules  (routes → controller → service)"]
+            direction TB
+            AUTH["Auth and Users"]
+            BR["Branches"]
+            CUS["Customers and Addresses"]
+            CAT["Services and Plans"]
+            SUB["Subscriptions"]
+            BILL["Invoices and Payments"]
+            JOB["Installation Jobs"]
+            SYNC["Offline Sync"]
+            WH["Payment Webhooks<br/>raw body + HMAC verify"]
+            ACT["Activation Service"]
+            AUD["Audit Log"]
+        end
+        PPI["PaymentProvider interface"]
+        ERR["Central error handler<br/>uniform error JSON"]
+        PRISMA["Prisma ORM<br/>interactive transactions"]
+        DOCS["Swagger UI  /api/docs"]
+    end
+
+    DB[("PostgreSQL<br/>FK · UNIQUE · CHECK constraints<br/>transactions · row locks")]
+    PSP["Mock Payment Provider<br/>(swappable for Stripe / Razorpay)"]
+
+    CP -- "HTTPS JSON + JWT" --> MW
+    OC -- "HTTPS JSON + JWT" --> MW
+    EA -- "HTTPS JSON + JWT" --> MW
+    SE -- "POST /sync/installation-updates" --> MW
+    MW --> MODULES
+    MODULES -.-> ERR
+    MODULES --> PRISMA
+    PRISMA -- "SQL" --> DB
+    BILL --> PPI
+    PPI -- "createPayment()" --> PSP
+    PSP -- "HMAC-signed webhook<br/>(retries, may duplicate or delay)" --> WH
+    WH --> ACT
+    SYNC --> ACT
+    ACT --> AUD

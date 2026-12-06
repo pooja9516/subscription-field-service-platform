@@ -1,0 +1,10 @@
+%% Subscription lifecycle state machine
+stateDiagram-v2
+    [*] --> pending : customer purchases plan
+    pending --> active : invoice paid AND installation completed
+    pending --> active : Super Admin override (reason recorded)
+    pending --> cancelled : customer / office cancels
+    active --> cancelled : office cancels
+    active --> expired : end_date passed
+    cancelled --> [*]
+    expired --> [*]

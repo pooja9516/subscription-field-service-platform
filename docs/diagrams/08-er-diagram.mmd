@@ -1,0 +1,155 @@
+%% Entity-relationship diagram (PostgreSQL tables). Source of truth: backend/prisma/schema.prisma
+erDiagram
+    BRANCHES ||--o{ USERS : "employs (staff, engineers)"
+    BRANCHES ||--o{ CUSTOMERS : serves
+    USERS |o--o| CUSTOMERS : "optional login for"
+    CUSTOMERS ||--o{ ADDRESSES : has
+    CUSTOMERS ||--o{ SUBSCRIPTIONS : owns
+    ADDRESSES ||--o{ SUBSCRIPTIONS : "installed at"
+    SERVICES ||--o{ PLANS : offers
+    SERVICES ||--o{ SUBSCRIPTIONS : "of service"
+    PLANS ||--o{ SUBSCRIPTIONS : "purchased as"
+    SUBSCRIPTIONS ||--o| INVOICES : "billed by"
+    INVOICES ||--o{ PAYMENTS : "checkout attempts"
+    INVOICES |o--o| PAYMENTS : "settled by"
+    PAYMENTS ||--o{ PAYMENT_EVENTS : "webhooks for"
+    SUBSCRIPTIONS ||--o{ INSTALLATION_JOBS : "installed by (attempts)"
+    USERS ||--o{ INSTALLATION_JOBS : "assigned engineer"
+    INSTALLATION_JOBS ||--o{ INSTALLATION_UPDATES : receives
+    USERS ||--o{ INSTALLATION_UPDATES : submits
+    SUBSCRIPTIONS ||--o{ ACTIVATION_OVERRIDE_REQUESTS : "override requested for"
+    ACTIVATION_OVERRIDE_REQUESTS |o--o| SUBSCRIPTIONS : "activated"
+    USERS ||--o{ ACTIVATION_OVERRIDE_REQUESTS : "requests / decides"
+    USERS ||--o{ AUDIT_LOGS : performs
+
+    BRANCHES {
+        uuid id PK
+        varchar code UK
+        varchar name
+        boolean is_active
+    }
+    USERS {
+        uuid id PK
+        varchar email UK "lower-case CHECK"
+        varchar password_hash "bcrypt"
+        enum role "SUPER_ADMIN, BRANCH_ADMIN, FIELD_ENGINEER, CUSTOMER"
+        uuid branch_id FK "required for staff and engineers (CHECK)"
+        boolean is_active
+    }
+    CUSTOMERS {
+        uuid id PK
+        uuid branch_id FK
+        uuid user_id FK, UK "nullable"
+        varchar full_name
+        varchar email
+        varchar phone
+    }
+    ADDRESSES {
+        uuid id PK
+        uuid customer_id FK
+        varchar label
+        varchar line1
+        varchar city
+        varchar postal_code
+        timestamptz archived_at "archive, never delete"
+    }
+    SERVICES {
+        uuid id PK
+        varchar code UK
+        varchar name UK
+    }
+    PLANS {
+        uuid id PK
+        uuid service_id FK
+        varchar code UK
+        int price_minor "paise, CHECK >= 0"
+        char currency "ISO 4217"
+        int duration_months "CHECK > 0"
+        text terms
+    }
+    SUBSCRIPTIONS {
+        uuid id PK
+        uuid customer_id FK
+        uuid address_id FK "composite FK (address_id, customer_id)"
+        uuid plan_id FK "composite FK (plan_id, service_id)"
+        uuid service_id FK
+        enum status "PENDING, ACTIVE, CANCELLED, EXPIRED"
+        varchar plan_name_snapshot
+        int price_minor_snapshot
+        char currency_snapshot
+        int duration_months_snapshot
+        text terms_snapshot
+        enum activation_type "AUTOMATIC, OVERRIDE"
+        timestamptz start_date
+        timestamptz end_date
+        uuid override_request_id FK "composite FK to own request"
+    }
+    ACTIVATION_OVERRIDE_REQUESTS {
+        uuid id PK
+        uuid subscription_id FK
+        enum status "PENDING, APPROVED, REJECTED"
+        varchar reason "CHECK not blank"
+        uuid requested_by_id FK
+        uuid decided_by_id FK "approver"
+        timestamptz decided_at
+    }
+    INVOICES {
+        uuid id PK
+        int number UK "INV-000123"
+        uuid subscription_id FK, UK
+        int amount_minor
+        char currency
+        enum status "OPEN, PAID, VOID"
+        uuid paid_by_payment_id FK "composite FK to own payment"
+    }
+    PAYMENTS {
+        uuid id PK
+        uuid invoice_id FK
+        varchar provider "UK with provider_payment_id"
+        varchar provider_payment_id
+        varchar idempotency_key "UK with invoice_id"
+        enum status "PENDING, SUCCEEDED, FAILED, AMOUNT_MISMATCH"
+        int amount_minor "expected"
+        int reported_amount_minor "from webhook"
+        boolean refund_required
+    }
+    PAYMENT_EVENTS {
+        uuid id PK
+        varchar provider "UK with provider_event_id"
+        varchar provider_event_id
+        varchar event_type
+        uuid payment_id FK
+        jsonb payload
+        enum result "PROCESSED, IGNORED, FLAGGED"
+    }
+    INSTALLATION_JOBS {
+        uuid id PK
+        uuid subscription_id FK "UK with attempt_number"
+        int attempt_number
+        enum status "PENDING, ASSIGNED, IN_PROGRESS, COMPLETED, FAILED, CANCELLED"
+        int version "optimistic concurrency"
+        uuid assigned_engineer_id FK
+        date preferred_date
+    }
+    INSTALLATION_UPDATES {
+        uuid id PK
+        uuid job_id FK
+        uuid engineer_id FK "UK with idempotency_key"
+        varchar idempotency_key
+        varchar depends_on_key
+        int base_version
+        enum to_status
+        enum outcome "APPLIED, CONFLICT, REJECTED"
+        int resulting_version
+    }
+    AUDIT_LOGS {
+        bigint id PK
+        uuid actor_id FK "null = system"
+        enum actor_role
+        varchar action
+        varchar entity_type
+        varchar entity_id
+        uuid branch_id
+        jsonb metadata
+        timestamptz created_at
+    }

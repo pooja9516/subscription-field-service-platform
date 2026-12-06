@@ -1,0 +1,20 @@
+%% Invoice and payment state machines
+stateDiagram-v2
+    state Invoice {
+        [*] --> open : created with subscription
+        open --> paid : verified successful payment, amount and currency match
+        open --> void : subscription cancelled before payment
+        paid --> [*]
+        void --> [*]
+    }
+
+    state Payment {
+        [*] --> p_pending : checkout created
+        p_pending --> succeeded : payment.succeeded webhook
+        p_pending --> failed : payment.failed webhook
+        p_pending --> amount_mismatch : amount or currency differs
+        failed --> succeeded : provider reports later success (money moved)
+        succeeded --> [*] : terminal, later failure events ignored
+        amount_mismatch --> [*] : manual review
+        p_pending : pending
+    }

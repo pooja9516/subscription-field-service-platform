@@ -1,0 +1,15 @@
+%% Installation job state machine (every transition increments job.version)
+stateDiagram-v2
+    [*] --> pending : created with subscription
+    pending --> assigned : office assigns engineer
+    assigned --> assigned : office reassigns engineer
+    assigned --> in_progress : engineer starts work
+    assigned --> failed : engineer reports failure (e.g. customer absent)
+    in_progress --> completed : engineer completes
+    in_progress --> failed : engineer reports failure
+    pending --> cancelled : office cancels
+    assigned --> cancelled : office cancels
+    in_progress --> cancelled : office cancels
+    completed --> [*]
+    failed --> [*] : office may create a new job attempt
+    cancelled --> [*]

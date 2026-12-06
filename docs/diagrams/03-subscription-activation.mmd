@@ -1,0 +1,31 @@
+%% Subscription activation – automatic rule and audited override
+flowchart TD
+    T1(["Payment webhook:<br/>invoice becomes paid"]) --> TX
+    T2(["Engineer sync / office update:<br/>installation job becomes completed"]) --> TX
+
+    TX["BEGIN transaction<br/>lock subscription row FIRST (SELECT ... FOR UPDATE)<br/>consistent lock order prevents races and deadlocks"]
+    TX --> OWN["Apply own change<br/>(invoice = paid  or  job = completed)"]
+    OWN --> S{"Subscription<br/>status = pending?"}
+    S -- "no (active / cancelled / expired)" --> NOOP["Do not activate<br/>(late payment → refund_required)"]
+    S -- yes --> P{"Invoice paid?"}
+    P -- no --> WAIT["Stay pending<br/>waiting for payment"]
+    P -- yes --> I{"Latest installation<br/>job completed?"}
+    I -- no --> WAIT2["Stay pending<br/>waiting for installation"]
+    I -- yes --> ACT["status = active<br/>start_date = now<br/>end_date = now + snapshot duration<br/>activation_type = AUTOMATIC"]
+    ACT --> AUD["INSERT audit_log"]
+    NOOP --> AUD
+    WAIT --> COMMIT
+    WAIT2 --> COMMIT
+    AUD --> COMMIT(["COMMIT"])
+
+    subgraph OVR["Exceptional activation override"]
+        direction TB
+        R1(["Branch Admin requests override<br/>reason required"]) --> REQ[("override_request<br/>status = pending")]
+        R0(["Super Admin"]) --> DEC
+        REQ --> DEC{"Super Admin decision"}
+        DEC -- reject --> RJ["request = rejected<br/>audit_log"]
+        DEC -- approve --> CHK{"Server re-checks:<br/>role = SUPER_ADMIN?<br/>subscription still pending?<br/>reason present?"}
+        CHK -- "no" --> DENY["403 Forbidden / 409 Conflict<br/>nothing changes"]
+        CHK -- yes --> OA["status = active<br/>activation_type = OVERRIDE<br/>approved_by, reason, approved_at stored"]
+        OA --> AUD
+    end
