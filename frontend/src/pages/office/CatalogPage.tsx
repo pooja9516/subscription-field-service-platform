@@ -93,7 +93,7 @@ function NewBranch({ onDone }: { onDone: () => Promise<void> }) {
     if (await f.submit(() => api.post('/branches', f.form))) await onDone();
   };
   return (
-    <form onSubmit={create} className="mt-4 space-y-3 border-t border-slate-200 pt-4">
+    <form onSubmit={create} className="mt-5 space-y-3 border-t border-slate-100 pt-5">
       <h3 className="text-sm font-semibold">New branch</h3>
       {f.error && <Alert>{f.error}</Alert>}
       <div className="grid grid-cols-2 gap-3">
@@ -113,7 +113,7 @@ function NewService({ onDone }: { onDone: () => Promise<void> }) {
     if (await f.submit(() => api.post('/services', body))) await onDone();
   };
   return (
-    <form onSubmit={create} className="mt-4 space-y-3 border-t border-slate-200 pt-4">
+    <form onSubmit={create} className="mt-5 space-y-3 border-t border-slate-100 pt-5">
       <h3 className="text-sm font-semibold">New service</h3>
       {f.error && <Alert>{f.error}</Alert>}
       <div className="grid grid-cols-2 gap-3">
@@ -134,7 +134,7 @@ function NewPlan({ services, onDone }: { services: Service[]; onDone: () => Prom
     if (await f.submit(() => api.post('/plans', { ...rest, priceMinor: toPaise(priceRupees), durationMonths: Number(durationMonths) }))) await onDone();
   };
   return (
-    <form onSubmit={create} className="mt-4 space-y-3 border-t border-slate-200 pt-4">
+    <form onSubmit={create} className="mt-5 space-y-3 border-t border-slate-100 pt-5">
       <h3 className="text-sm font-semibold">New plan</h3>
       {f.error && <Alert>{f.error}</Alert>}
       <Field label="Service" error={f.fieldErrors.serviceId}>
@@ -168,7 +168,7 @@ function EditPlan({ plan, onDone, onCancel }: { plan: Plan; onDone: () => Promis
     if (await f.submit(() => api.patch(`/plans/${plan.id}`, changes))) await onDone();
   };
   return (
-    <form onSubmit={save} className="mt-4 space-y-3 border-t border-slate-200 pt-4">
+    <form onSubmit={save} className="mt-5 space-y-3 border-t border-slate-100 pt-5">
       <h3 className="text-sm font-semibold">Edit plan: {plan.service.name}, {plan.name}</h3>
       <Alert kind="info">New purchases use the new values. Existing subscriptions keep the price and terms they were bought with.</Alert>
       {f.error && <Alert>{f.error}</Alert>}

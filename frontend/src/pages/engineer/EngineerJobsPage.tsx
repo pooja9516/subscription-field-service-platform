@@ -75,7 +75,7 @@ export function EngineerJobs({ engineerId }: { engineerId: string }) {
         <Card title={`Needs your attention (${issues.length})`}>
           <ul className="space-y-2">
             {issues.map((i) => (
-              <li key={i.idempotencyKey} className="flex items-start justify-between gap-2 rounded-md border border-rose-200 bg-rose-50 p-2 text-sm">
+              <li key={i.idempotencyKey} className="flex items-start justify-between gap-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm">
                 <span>
                   <strong>{i.jobLabel}</strong>: your “{ACTION_LABEL[i.toStatus]}” was not applied. <StatusBadge status={i.outcome} />
                   <span className="block text-rose-800">{i.message}</span>

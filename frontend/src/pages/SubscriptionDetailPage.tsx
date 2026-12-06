@@ -133,7 +133,7 @@ function PaymentsList({ payments, onChanged }: { payments: Payment[]; onChanged:
   return (
     <ul className="space-y-2 text-sm">
       {payments.map((p) => (
-        <li key={p.id} className="rounded-md border border-slate-200 p-2">
+        <li key={p.id} className="rounded-lg border border-slate-200 bg-slate-50/50 p-3">
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge status={p.status} /> {formatMoney(p.amountMinor)} · {formatDate(p.createdAt, true)}
             {p.refundRequired && <StatusBadge status="REFUND_REQUIRED" />}

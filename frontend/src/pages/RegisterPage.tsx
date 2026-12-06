@@ -4,6 +4,7 @@ import { api, ApiError } from '../api/client';
 import type { Branch } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { Alert, Button, Field, useLoad } from '../components/ui';
+import { AuthShell } from '../components/AuthShell';
 
 /** Customer self-registration. The API always creates a CUSTOMER, whatever is sent. */
 export function RegisterPage() {
@@ -34,9 +35,8 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4 py-8">
-      <form onSubmit={submit} className="w-full max-w-md space-y-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
-        <h1 className="text-xl font-semibold">Create a customer account</h1>
+    <AuthShell title="Create a customer account" subtitle="Sign up in a minute, then choose a plan for your home.">
+      <form onSubmit={submit} className="space-y-4">
         {error && <Alert>{error}</Alert>}
         <Field label="Full name" error={fieldErrors.fullName}>
           <input className="input" required value={form.fullName} onChange={set('fullName')} />
@@ -58,11 +58,11 @@ export function RegisterPage() {
             ))}
           </select>
         </Field>
-        <Button type="submit" disabled={busy} className="w-full">{busy ? 'Creating…' : 'Create account'}</Button>
-        <p className="text-center text-sm text-slate-600">
-          Already registered? <Link className="text-indigo-700 hover:underline" to="/login">Sign in</Link>
+        <Button type="submit" disabled={busy} className="h-10 w-full">{busy ? 'Creating…' : 'Create account'}</Button>
+        <p className="text-center text-sm text-slate-500">
+          Already registered? <Link className="font-semibold text-indigo-600 hover:text-indigo-500" to="/login">Sign in</Link>
         </p>
       </form>
-    </div>
+    </AuthShell>
   );
 }

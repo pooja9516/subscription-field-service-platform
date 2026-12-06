@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router';
 import { useAuth } from '../auth/AuthContext';
 import { Alert, Button, Field, useAction } from '../components/ui';
 import { homeFor } from '../App';
+import { AuthShell } from '../components/AuthShell';
 
 export function LoginPage() {
   const { login } = useAuth();
@@ -18,9 +19,8 @@ export function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4">
-      <form onSubmit={submit} className="w-full max-w-sm space-y-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
-        <h1 className="text-xl font-semibold">Sign in</h1>
+    <AuthShell title="Sign in" subtitle="Welcome back. Enter your details to open your dashboard.">
+      <form onSubmit={submit} className="space-y-5">
         {error && <Alert>{error}</Alert>}
         <Field label="Email">
           <input className="input" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -28,11 +28,11 @@ export function LoginPage() {
         <Field label="Password">
           <input className="input" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
         </Field>
-        <Button type="submit" disabled={busy} className="w-full">{busy ? 'Signing in…' : 'Sign in'}</Button>
-        <p className="text-center text-sm text-slate-600">
-          New customer? <Link className="text-indigo-700 hover:underline" to="/register">Create an account</Link>
+        <Button type="submit" disabled={busy} className="h-10 w-full">{busy ? 'Signing in…' : 'Sign in'}</Button>
+        <p className="text-center text-sm text-slate-500">
+          New customer? <Link className="font-semibold text-indigo-600 hover:text-indigo-500" to="/register">Create an account</Link>
         </p>
       </form>
-    </div>
+    </AuthShell>
   );
 }

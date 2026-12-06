@@ -116,7 +116,7 @@ export function AddressManager({ customerId }: { customerId: string }) {
         {list.data && list.data.data.length === 0 && <Empty>No addresses yet.</Empty>}
         <ul className="space-y-2">
           {list.data?.data.map((a) => (
-            <li key={a.id} className="flex items-start justify-between gap-2 rounded-md border border-slate-200 p-2 text-sm">
+            <li key={a.id} className="flex items-start justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50/50 p-3 text-sm">
               <span>
                 {a.label && <strong className="block">{a.label}</strong>}
                 {a.line1}{a.line2 ? `, ${a.line2}` : ''}, {a.city}, {a.state} {a.postalCode}, {a.country}

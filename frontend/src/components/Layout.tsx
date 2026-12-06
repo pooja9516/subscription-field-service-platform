@@ -2,22 +2,23 @@ import { useState } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { useAuth } from '../auth/AuthContext';
 import type { Role } from '../api/types';
+import { icons, type IconName } from './icons';
 
-interface NavItem { to: string; label: string; roles: Role[] }
+interface NavItem { to: string; label: string; icon: IconName; roles: Role[] }
 
 const NAV: NavItem[] = [
-  { to: '/subscriptions', label: 'Subscriptions', roles: ['SUPER_ADMIN', 'BRANCH_ADMIN', 'CUSTOMER'] },
-  { to: '/buy', label: 'Buy a plan', roles: ['CUSTOMER'] },
-  { to: '/my-details', label: 'My details', roles: ['CUSTOMER'] },
-  { to: '/jobs', label: 'Installation jobs', roles: ['SUPER_ADMIN', 'BRANCH_ADMIN'] },
-  { to: '/engineer', label: 'My jobs', roles: ['FIELD_ENGINEER'] },
-  { to: '/payments', label: 'Payments', roles: ['SUPER_ADMIN', 'BRANCH_ADMIN'] },
-  { to: '/overrides', label: 'Overrides', roles: ['SUPER_ADMIN', 'BRANCH_ADMIN'] },
-  { to: '/customers', label: 'Customers', roles: ['SUPER_ADMIN', 'BRANCH_ADMIN'] },
-  { to: '/staff', label: 'Staff', roles: ['SUPER_ADMIN', 'BRANCH_ADMIN'] },
-  { to: '/catalog', label: 'Branches & catalogue', roles: ['SUPER_ADMIN'] },
-  { to: '/audit', label: 'Audit log', roles: ['SUPER_ADMIN', 'BRANCH_ADMIN'] },
-  { to: '/account', label: 'Account', roles: ['SUPER_ADMIN', 'BRANCH_ADMIN', 'FIELD_ENGINEER', 'CUSTOMER'] },
+  { to: '/subscriptions', label: 'Subscriptions', icon: 'subscriptions', roles: ['SUPER_ADMIN', 'BRANCH_ADMIN', 'CUSTOMER'] },
+  { to: '/buy', label: 'Buy a plan', icon: 'buy', roles: ['CUSTOMER'] },
+  { to: '/my-details', label: 'My details', icon: 'details', roles: ['CUSTOMER'] },
+  { to: '/jobs', label: 'Installation jobs', icon: 'jobs', roles: ['SUPER_ADMIN', 'BRANCH_ADMIN'] },
+  { to: '/engineer', label: 'My jobs', icon: 'engineer', roles: ['FIELD_ENGINEER'] },
+  { to: '/payments', label: 'Payments', icon: 'payments', roles: ['SUPER_ADMIN', 'BRANCH_ADMIN'] },
+  { to: '/overrides', label: 'Overrides', icon: 'overrides', roles: ['SUPER_ADMIN', 'BRANCH_ADMIN'] },
+  { to: '/customers', label: 'Customers', icon: 'customers', roles: ['SUPER_ADMIN', 'BRANCH_ADMIN'] },
+  { to: '/staff', label: 'Staff', icon: 'staff', roles: ['SUPER_ADMIN', 'BRANCH_ADMIN'] },
+  { to: '/catalog', label: 'Branches & catalogue', icon: 'catalog', roles: ['SUPER_ADMIN'] },
+  { to: '/audit', label: 'Audit log', icon: 'audit', roles: ['SUPER_ADMIN', 'BRANCH_ADMIN'] },
+  { to: '/account', label: 'Account', icon: 'account', roles: ['SUPER_ADMIN', 'BRANCH_ADMIN', 'FIELD_ENGINEER', 'CUSTOMER'] },
 ];
 
 const ROLE_LABEL: Record<Role, string> = {
@@ -27,6 +28,19 @@ const ROLE_LABEL: Record<Role, string> = {
   CUSTOMER: 'Customer',
 };
 
+const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('');
+
+function Brand() {
+  return (
+    <div className="flex items-center gap-2.5">
+      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-900/30">
+        {icons.bolt({ className: 'h-5 w-5' })}
+      </span>
+      <span className="text-base font-semibold tracking-tight text-white">Field Service</span>
+    </div>
+  );
+}
+
 /** Navigation shows only what the role can use; the API enforces it regardless. */
 export function Layout() {
   const { profile, logout } = useAuth();
@@ -34,44 +48,88 @@ export function Layout() {
   if (!profile) return null;
   const items = NAV.filter((n) => n.roles.includes(profile.role));
 
+  const sidebar = (
+    <div className="flex h-full flex-col bg-slate-900">
+      <div className="flex h-16 items-center justify-between px-5">
+        <Brand />
+        <button className="rounded-lg p-1.5 text-slate-400 hover:bg-white/10 hover:text-white md:hidden" onClick={() => setOpen(false)} aria-label="Close menu">
+          {icons.close({})}
+        </button>
+      </div>
+      <nav className="flex-1 overflow-y-auto px-3 py-4">
+        <p className="px-3 pb-2 text-[11px] font-semibold tracking-wider text-slate-500 uppercase">Menu</p>
+        <ul className="space-y-1">
+          {items.map((item) => (
+            <li key={item.to}>
+              <NavLink
+                to={item.to}
+                onClick={() => setOpen(false)}
+                className={({ isActive }) =>
+                  `group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition ${
+                    isActive ? 'bg-indigo-600 text-white shadow-md shadow-indigo-950/40' : 'text-slate-300 hover:bg-white/5 hover:text-white'
+                  }`
+                }
+              >
+                {icons[item.icon]({ className: 'h-5 w-5 shrink-0 opacity-90' })}
+                {item.label}
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <div className="border-t border-white/10 p-3">
+        <div className="flex items-center gap-3 rounded-lg px-2 py-2">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-500/20 text-sm font-semibold text-indigo-200 ring-1 ring-indigo-400/30">
+            {initials(profile.fullName)}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-medium text-white">{profile.fullName}</span>
+            <span className="block truncate text-xs text-slate-400">
+              {ROLE_LABEL[profile.role]}{profile.branch ? ` · ${profile.branch.name}` : ''}
+            </span>
+          </span>
+        </div>
+        <button
+          className="mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-300 transition hover:bg-white/5 hover:text-white"
+          onClick={logout}
+        >
+          {icons.logout({ className: 'h-5 w-5' })}
+          Sign out
+        </button>
+      </div>
+    </div>
+  );
+
   return (
     <div className="min-h-screen">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
-          <span className="font-semibold text-indigo-700">Field Service</span>
-          <button className="rounded-md border px-2 py-1 text-sm md:hidden" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="Menu">
-            Menu
-          </button>
-          <div className="hidden items-center gap-3 text-sm md:flex">
-            <span className="text-slate-600">
-              {profile.fullName} · {ROLE_LABEL[profile.role]}
-              {profile.branch ? ` · ${profile.branch.name}` : ''}
-            </span>
-            <button className="text-indigo-700 hover:underline" onClick={logout}>Sign out</button>
-          </div>
+      {/* Desktop sidebar */}
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 md:block">{sidebar}</aside>
+
+      {/* Mobile drawer */}
+      {open && (
+        <div className="fixed inset-0 z-40 md:hidden">
+          <div className="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onClick={() => setOpen(false)} />
+          <aside className="absolute inset-y-0 left-0 w-72 max-w-[85%] shadow-2xl">{sidebar}</aside>
         </div>
-        <nav className={`mx-auto max-w-6xl px-4 pb-2 ${open ? 'block' : 'hidden'} md:block`}>
-          <ul className="flex flex-col gap-1 md:flex-row md:flex-wrap">
-            {items.map((item) => (
-              <li key={item.to}>
-                <NavLink
-                  to={item.to}
-                  onClick={() => setOpen(false)}
-                  className={({ isActive }) => `block rounded-md px-3 py-1.5 text-sm ${isActive ? 'bg-indigo-50 font-semibold text-indigo-700' : 'text-slate-700 hover:bg-slate-100'}`}
-                >
-                  {item.label}
-                </NavLink>
-              </li>
-            ))}
-            <li className="md:hidden">
-              <button className="px-3 py-1.5 text-sm text-indigo-700" onClick={logout}>Sign out ({profile.fullName})</button>
-            </li>
-          </ul>
-        </nav>
-      </header>
-      <main className="mx-auto max-w-6xl px-4 py-6">
-        <Outlet />
-      </main>
+      )}
+
+      <div className="md:pl-64">
+        {/* Mobile top bar */}
+        <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-slate-200 bg-white/90 px-4 backdrop-blur md:hidden">
+          <button className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-100" onClick={() => setOpen(true)} aria-expanded={open} aria-label="Menu">
+            {icons.menu({})}
+          </button>
+          <span className="flex items-center gap-2 font-semibold text-slate-900">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 text-white">{icons.bolt({ className: 'h-4 w-4' })}</span>
+            Field Service
+          </span>
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-50 text-xs font-semibold text-indigo-700">{initials(profile.fullName)}</span>
+        </header>
+
+        <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          <Outlet />
+        </main>
+      </div>
     </div>
   );
 }
